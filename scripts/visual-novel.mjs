@@ -11,7 +11,8 @@ function getLanguagePromise() {
 }
 
 import { VN3D, scene3D, model3D, mount3DEditor } from './vn-3d.mjs';
-import { Whisper, LocalSpeech, mountSTTSettings } from './vn-whisper.mjs';
+import { Whisper, LocalSpeech, TinyASR, TinySpeech, resolveSpeechProvider, mountSTTSettings } from './vn-whisper.mjs';
+import { Director } from './vn-director.mjs';
 import { MotionQueue } from './vn-motion.mjs';
 import { charactersFromMap } from './vn-map-characters.mjs';
 import { SceneEditor } from './vn-scene-editor.mjs';
@@ -27,7 +28,7 @@ function _animateElem(el, animType, dir, onDone) {
   el._vnAnimation?.cancel();
   el.classList.remove('vn-elem-anim-in', 'vn-elem-anim-out');
   el.style.animationName = '';
-  if (!animType || animType === 'none' || globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches || !el.animate) {
+  if (!animType || animType === 'none' || document.getElementById('dd-vn-overlay')?.classList.contains('vn-reader-reduced') || globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches || !el.animate) {
     onDone?.(); return;
   }
   const base = { transform: el.style.transform || 'none', opacity: getComputedStyle(el).opacity, filter: el.style.filter || 'none', clipPath: 'inset(0 0 0 0)' };
@@ -330,13 +331,13 @@ export class DDVNOverlay {
     });
     const sttButton = document.createElement('button');
     sttButton.type = 'button'; sttButton.className = 'vn-quick-btn'; sttButton.textContent = 'STT';
-    sttButton.title = 'Whisper / настройки распознавания';
+    sttButton.title = 'TinyASR / Whisper / настройки распознавания';
     el.querySelector('#vn-mic-indicator')?.append(sttButton);
     sttButton.addEventListener('click', () => {
       let popup = el.querySelector('.vn-stt-popup');
       if (popup) { popup.remove(); return; }
       popup = document.createElement('div'); popup.className = 'vn-stt-popup';
-      el.append(popup); mountSTTSettings(popup, () => DDVNMic.restartSpeech());
+      el.append(popup); mountSTTSettings(popup, () => DDVNMic.restartSpeech(), () => DDVNMic.lang);
     });
 
     el.querySelector('#vn-quick-lang')?.addEventListener('change', (e) => {
@@ -2789,20 +2790,24 @@ export class DDVNMic {
   }
 
   static _startSpeech() {
-    if (Whisper.provider === 'off') return;
-    if (Whisper.useLocal) {
-      if (!Whisper.downloaded && !Whisper.ready) {
-        ui.notifications?.warn('Нажмите STT → «Скачать Whisper tiny», затем включите микрофон.'); return;
+    const provider = resolveSpeechProvider(this.lang);
+    if (provider === 'off') return;
+    if (provider === 'whisper' || provider === 'tinyasr') {
+      const engine = provider === 'tinyasr' ? TinyASR : Whisper;
+      const label = provider === 'tinyasr' ? 'TinyASR' : 'Whisper';
+      if (!engine.downloaded && !engine.ready) {
+        ui.notifications?.warn('Нажмите STT → «Скачать ' + label + '», затем включите микрофон.'); return;
       }
       const generation = this._speechGeneration;
-      const speech = new LocalSpeech(
+      const Speech = provider === 'tinyasr' ? TinySpeech : LocalSpeech;
+      const speech = new Speech(
         text => { if (this._active && generation === this._speechGeneration) DDVNManager.onSpeechResult(text, true); },
-        error => ui.notifications?.warn(`Whisper: ${error.message}`), this.lang, () => this.threshold,
+        error => ui.notifications?.warn(label + ': ' + error.message), this.lang, () => this.threshold,
       );
       this._localSpeech = speech;
       speech.start(this._ctx, this._stream).catch(error => {
         speech.stop();
-        if (this._active && generation === this._speechGeneration) ui.notifications?.error(`Whisper: ${error.message}`);
+        if (this._active && generation === this._speechGeneration) ui.notifications?.error(label + ': ' + error.message);
       });
       return;
     }
@@ -2952,6 +2957,7 @@ export class DDVNPresets {
   static register() {
     if (this._registered) return;
     this._registered = true;
+    Director.register();
     const base = { scope: 'world', config: false, type: Object, default: {} };
     for (const k of [this.CHARS_KEY, this.BG_KEY, this.SCENE_KEY, this.LAYERS_KEY, this.IIMGS_KEY])
       game.settings.register(MODULE_ID, k, { ...base });
@@ -3241,6 +3247,7 @@ export class DDVNManager {
   }
 
   static broadcast(partial = null) {
+    if (Director.ready) return Director.broadcast(partial);
     if (partial) Object.assign(_state, partial);
     this._motion.flush();
     if (_dragState.active) return;  // во время drag: только CSS, без emit и apply
@@ -3280,6 +3287,7 @@ export class DDVNManager {
     // Only show locally to GM, don't broadcast to players yet
     DDVNOverlay.apply(_state);
     DDVNPanel._instance?.render();
+    if (Director.ready) Director.opened();
   }
 
   static launchWithMapCharacters() {
@@ -3296,6 +3304,7 @@ export class DDVNManager {
   }
 
   static showToPlayers() {
+    if (Director.ready) return Director.publish();
     if (!game.user?.isGM) return;
     this._shownToPlayers = true;
     this.broadcast();
@@ -3313,9 +3322,11 @@ export class DDVNManager {
     DDVNOverlay.apply(_state);
     DDVNPanel._instance?.render();
     ui.notifications?.info(game.i18n.localize('DRAMADIRECTOR.notifications.vnGmOnly'));
+    if (Director.ready) Director.opened();
   }
 
   static async stop(bcast = false) {
+    if (Director.ready && bcast) return Director.close();
     // Cancel any pending debounced autosave — we save right now and await it
     clearTimeout(this._autoSaveTimer);
     this._autoSaveTimer = null;
@@ -3349,6 +3360,7 @@ export class DDVNManager {
 
   /** Save current state as AutoSave slot. Returns a Promise so callers can await it. */
   static async _autoSave() {
+    if (Director.ready) return Director.save();
     if (!game.user?.isGM) return;
     const snapshot = DDVNPresets.makeSceneSnapshot(_state);
     snapshot._savedAt = Date.now();
@@ -3427,7 +3439,7 @@ export class DDVNManager {
 
     // Use a fixed slot named "QuickSave"
     const name = 'QuickSave';
-    await DDVNPresets.saveScene(name, DDVNPresets.makeSceneSnapshot(_state, true));
+    await DDVNPresets.saveScene(name, DDVNPresets.makeSceneSnapshot(_state, false));
     DDVNPresets.setLastSaveType('quick');
 
     // Visual feedback
@@ -3883,7 +3895,7 @@ export class DDVNPanel extends HandlebarsApplicationMixin(ApplicationV2) {
   _onRender(ctx, opts) {
     super._onRender?.(ctx, opts);
     const el = this.element;
-    mountSTTSettings(el.querySelector('#vn-stt-settings'), () => DDVNMic.restartSpeech());
+    mountSTTSettings(el.querySelector('#vn-stt-settings'), () => DDVNMic.restartSpeech(), () => DDVNMic.lang);
     mount3DEditor(el.querySelector('#vn-3d-editor'), _state, (config, models) => {
       if (!game.user?.isGM) return;
       _state.scene3d = config;
@@ -3896,46 +3908,6 @@ export class DDVNPanel extends HandlebarsApplicationMixin(ApplicationV2) {
       DDVNManager.broadcast();
       this.render(); // Refresh actor spawnpoint choices after adding/removing spawn markers.
     }, (patch, key, live) => DDVNManager.edit3D(patch, key, live, true));
-
-    // Force launch button color — Foundry core CSS overrides inline styles and !important
-    // so we apply via JS after all framework initialization is done.
-    requestAnimationFrame(() => {
-      const launchBtn = el.querySelector('[data-action="vn-open"]');
-      if (launchBtn) {
-        launchBtn.style.setProperty('background', '#16a34a', 'important');
-        launchBtn.style.setProperty('color', '#ffffff', 'important');
-        launchBtn.style.setProperty('border', 'none', 'important');
-        launchBtn.style.setProperty('box-shadow', '0 2px 10px rgba(22,163,74,.45)', 'important');
-      }
-      // Force dialogue "Show" button — Foundry overrides make it transparent otherwise
-      const dlgShowBtn = el.querySelector('[data-action="vn-dlg-show"]');
-      if (dlgShowBtn) {
-        dlgShowBtn.style.setProperty('background', '#f59e0b', 'important');
-        dlgShowBtn.style.setProperty('color', '#0e0e10', 'important');
-        dlgShowBtn.style.setProperty('border', 'none', 'important');
-        dlgShowBtn.style.setProperty('font-weight', '700', 'important');
-        dlgShowBtn.style.setProperty('opacity', '1', 'important');
-        dlgShowBtn.style.setProperty('cursor', 'pointer', 'important');
-      }
-      // Force mic start/stop buttons — same Foundry-button override fights .vn-btn-primary
-      const micStartBtn = el.querySelector('[data-action="vn-mic-start"]');
-      if (micStartBtn) {
-        micStartBtn.style.setProperty('background', '#f59e0b', 'important');
-        micStartBtn.style.setProperty('color', '#0e0e10', 'important');
-        micStartBtn.style.setProperty('border', 'none', 'important');
-        micStartBtn.style.setProperty('font-weight', '700', 'important');
-        micStartBtn.style.setProperty('opacity', '1', 'important');
-        micStartBtn.style.setProperty('cursor', 'pointer', 'important');
-      }
-      const micStopBtn = el.querySelector('[data-action="vn-mic-stop"]');
-      if (micStopBtn) {
-        micStopBtn.style.setProperty('background', 'rgba(220,38,38,.18)', 'important');
-        micStopBtn.style.setProperty('color', '#f87171', 'important');
-        micStopBtn.style.setProperty('border', '1px solid rgba(220,38,38,.5)', 'important');
-        micStopBtn.style.setProperty('opacity', '1', 'important');
-        micStopBtn.style.setProperty('cursor', 'pointer', 'important');
-      }
-    });
 
     // ── Vertical sidebar tab switching ────────────────────────────────────
     el.querySelectorAll('.vn-nav-btn').forEach(btn => {
@@ -3992,7 +3964,7 @@ export class DDVNPanel extends HandlebarsApplicationMixin(ApplicationV2) {
     el.querySelectorAll('.vn-bg-tile').forEach(tile => {
       const vid = tile.querySelector('.vn-bg-tile-video');
       if (!vid) return;
-      tile.addEventListener('mouseenter', () => { vid.play().catch(() => {}); });
+      tile.addEventListener('mouseenter', () => { if (globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches || localStorage.getItem('dd-vn-reader-reduced') === '1') return; vid.play().catch(() => {}); });
       tile.addEventListener('mouseleave', () => { vid.pause(); vid.currentTime = 0; });
     });
 
@@ -4150,7 +4122,7 @@ export class DDVNPanel extends HandlebarsApplicationMixin(ApplicationV2) {
     el.querySelector('[data-action="vn-scene-save"]')?.addEventListener('click', async () => {
       const name = el.querySelector('#vn-scene-name')?.value?.trim();
       if (!name) return;
-      await DDVNPresets.saveScene(name, DDVNPresets.makeSceneSnapshot(_state, true));
+      await DDVNPresets.saveScene(name, DDVNPresets.makeSceneSnapshot(_state, false));
       ui.notifications.info(game.i18n.format('DRAMADIRECTOR.notifications.sceneSaved', {name}));
       this.render();
     });
@@ -4266,6 +4238,7 @@ export class DDVNPanel extends HandlebarsApplicationMixin(ApplicationV2) {
         });
       });
     });
+    Director.mountPanel(this, el);
   }
 
   _bindTextPicsEvents(el) {
@@ -5237,39 +5210,7 @@ game.modules.get('drama-director-novella').api.setInteractiveImages(images);`;
     document.body.querySelector('.vn-bg-edit-overlay')?.remove();
     document.body.appendChild(overlay);
 
-    // Force button styles via JS setProperty — same pattern used for the launch
-    // button (line ~3106). This beats any Foundry stylesheet !important rule.
-    requestAnimationFrame(() => {
-      // Form box background
-      form.style.setProperty('background', '#1a1a1e', 'important');
-      form.style.setProperty('border', '1px solid rgba(255,255,255,.07)', 'important');
-      form.style.setProperty('color', '#c8c8d0', 'important');
-
-      const saveBtn = form.querySelector('[data-action="vn-bg-edit-save"]');
-      if (saveBtn) {
-        saveBtn.style.setProperty('background', '#f59e0b', 'important');
-        saveBtn.style.setProperty('color', '#0e0e10', 'important');
-        saveBtn.style.setProperty('border', 'none', 'important');
-        saveBtn.style.setProperty('font-weight', '700', 'important');
-        saveBtn.style.setProperty('font-size', '11px', 'important');
-        saveBtn.style.setProperty('padding', '7px 14px', 'important');
-        saveBtn.style.setProperty('border-radius', '5px', 'important');
-        saveBtn.style.setProperty('cursor', 'pointer', 'important');
-        saveBtn.style.setProperty('opacity', '1', 'important');
-      }
-      const cancelBtn = form.querySelector('[data-action="vn-bg-edit-cancel"]');
-      if (cancelBtn) {
-        cancelBtn.style.setProperty('background', 'rgba(255,255,255,.07)', 'important');
-        cancelBtn.style.setProperty('color', '#aaa', 'important');
-        cancelBtn.style.setProperty('border', '1px solid rgba(255,255,255,.15)', 'important');
-        cancelBtn.style.setProperty('font-size', '11px', 'important');
-        cancelBtn.style.setProperty('padding', '6px 12px', 'important');
-        cancelBtn.style.setProperty('border-radius', '5px', 'important');
-        cancelBtn.style.setProperty('cursor', 'pointer', 'important');
-        cancelBtn.style.setProperty('opacity', '1', 'important');
-      }
-      form.querySelector('#vn-bg-edit-name')?.focus();
-    });
+    requestAnimationFrame(() => form.querySelector('#vn-bg-edit-name')?.focus());
 
     form.querySelector('#vn-bg-edit-add-variant')?.addEventListener('click', () => {
       const variantsContainer = form.querySelector('#vn-bg-edit-variants');
@@ -5418,7 +5359,7 @@ export class DDVNApi {
   static open() { DDVNManager.open(); }
   static openLocal() { DDVNManager.openLocal(); }
   static showToPlayers() { DDVNManager.showToPlayers(); }
-  static stop() { DDVNManager.stop(true); }
+  static stop() { return DDVNManager.stop(true); }
   static setBackground(path) { DDVNManager.setBackground(path); }
   static setChars(chars) { DDVNManager.setChars(chars); }
   static setLayers(layers) { DDVNManager.setLayers(layers); }
@@ -5513,7 +5454,7 @@ export class DDVNApi {
   // ── Save presets from macro ─────────────────────────────────────────────
   static async saveScenePreset(name) {
     if (!name) return;
-    await DDVNPresets.saveScene(name, DDVNPresets.makeSceneSnapshot(_state, true));
+    await DDVNPresets.saveScene(name, DDVNPresets.makeSceneSnapshot(_state, false));
     ui.notifications?.info(game.i18n.format('DRAMADIRECTOR.notifications.sceneSaved', { name }));
     if (DDVNPanel._instance) DDVNPanel._instance.render();
   }
@@ -5572,7 +5513,7 @@ export class DDVNApi {
 
   // ── Auto Save / Load ─────────────────────────────────────────────────────
   /** Manually trigger an autosave (same as what happens on stop) */
-  static autoSave() { DDVNManager._autoSave(); }
+  static autoSave() { return DDVNManager._autoSave(); }
 
   /** Restore the last saved session (AutoSave or QuickSave, whichever was last) */
   static autoLoad() {
@@ -6457,6 +6398,7 @@ export function initVNSystem() {
   initVNSystem.initialized = true;
   DDVNPresets.register();
   DDVNEmotionManager.init();
+  Director.init({ Manager: DDVNManager, Presets: DDVNPresets, Panel: DDVNPanel, Overlay: DDVNOverlay, Mic: DDVNMic, Api: DDVNApi, newChar, getState: () => _state, isDragging: () => _dragState.active });
 
   // Restore persistent master lists into state
   const masterLayers = DDVNPresets.getMasterLayers();
@@ -6475,6 +6417,7 @@ export function initVNSystem() {
 
   game.socket.on(SOCKET, (data) => {
     if (!data || typeof data !== 'object') return;
+    if (Director.handleSocket(data)) return;
     if (data.type === 'vn:state') {
       if (DDVNManager.isGmOnlyMode() && !game.user?.isGM) return;
       DDVNManager.applyRemote(data.state);

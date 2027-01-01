@@ -16,19 +16,19 @@
 
     {{#unless open}}
     <div class="vn-sidebar-launch">
-      <button type="button" data-action="vn-open" class="vn-btn-primary vn-sidebar-launch-btn" style="background:#16a34a;color:#fff;border:none;box-shadow:0 2px 10px rgba(22,163,74,.4)">
+      <button type="button" data-action="vn-open" class="vn-btn-primary vn-sidebar-launch-btn">
         <i class="fas fa-play"></i> {{localize "DRAMADIRECTOR.vn.launch"}}
       </button>
-      <button type="button" data-action="vn-open-local" class="vn-btn-secondary vn-sidebar-launch-btn" title="{{localize "DRAMADIRECTOR.vn.launchLocalTitle"}}" style="background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);color:#aaa">
+      <button type="button" data-action="vn-open-local" class="vn-btn-secondary vn-sidebar-launch-btn" title="{{localize "DRAMADIRECTOR.vn.launchLocalTitle"}}">
         <i class="fas fa-eye"></i> {{localize "DRAMADIRECTOR.vn.launchLocal"}}
       </button>
     </div>
     {{/unless}}
 
     <button type="button" data-action="vn-open-map" class="vn-btn-secondary vn-launch-map" title="Импортировать персонажей игроков с текущей карты в новеллу">
-      <i class="fas fa-users"></i> Launch with characters on map
+      <i class="fas fa-users"></i> Персонажи с карты
     </button>
-    <nav class="vn-sidebar-nav">
+    <nav class="vn-sidebar-nav" aria-label="Visual novel">
       <button class="vn-nav-btn" data-vtab="3d">
         <i class="fas fa-cube"></i><span>3D</span>
       </button>
@@ -50,6 +50,7 @@
       <button class="vn-nav-btn" data-vtab="presets">
         <i class="fas fa-bookmark"></i><span>{{localize "DRAMADIRECTOR.vn.tabPresets"}}</span>
       </button>
+      <button type="button" class="vn-nav-btn" data-vtab="scenario"><i class="fas fa-list-ol"></i><span data-vn-label="scenario">Scenario</span></button>
       <div class="vn-sidebar-sep"></div>
       <button class="vn-nav-btn" data-vtab="settings">
         <i class="fas fa-sliders-h"></i><span>{{localize "DRAMADIRECTOR.vn.tabSettings"}}</span>
@@ -63,6 +64,7 @@
 
   {{!-- ═══ PANEL BODY ═══ --}}
   <div class="vn-panel-body">
+    <div id="vn-session-status" class="vn-session-status" aria-live="polite"></div>
     <div class="vn-tab-content dd-hidden" data-vtab-content="3d">
       <h3><i class="fas fa-cube"></i> 3D</h3>
       <div id="vn-3d-editor"></div>
@@ -155,9 +157,31 @@
             <button type="button" data-action="vn-deactivate-all" class="vn-toolbar-icon-btn" title="{{localize "DRAMADIRECTOR.vn.charsDeactivateAll"}}"><i class="fas fa-eye-slash"></i></button>
           </div>
 
+          <div class="vn-chars-bulk-toolbar" aria-label="Character selection">
+            <button type="button" data-action="vn-chars-import-bulk" class="vn-btn-secondary"><i class="fas fa-file-import"></i> <span data-vn-label="importBulk">Import characters</span></button>
+            <div class="vn-chars-bulk-actions">
+              <button type="button" data-action="vn-chars-select-all" data-vn-label="selectAll">Select all</button>
+              <button type="button" data-action="vn-chars-select-none" data-vn-label="selectNone">Clear</button>
+              <span id="vn-chars-selected-count" role="status" aria-live="polite">0</span>
+            </div>
+            <div class="vn-chars-bulk-actions">
+              <button type="button" data-action="vn-chars-show-selected"><i class="fas fa-eye"></i> <span data-vn-label="showSelected">Show selected</span></button>
+              <button type="button" data-action="vn-chars-hide-selected"><i class="fas fa-eye-slash"></i> <span data-vn-label="hideSelected">Hide selected</span></button>
+            </div>
+          </div>
+
           {{!-- Search --}}
           <div style="padding:0 8px 6px">
-            <input type="text" id="vn-char-search" class="dd-input" placeholder="{{localize "DRAMADIRECTOR.vn.charsSearch"}}"/>
+            <input type="search" id="vn-char-search" class="dd-input" placeholder="{{localize "DRAMADIRECTOR.vn.charsSearch"}}"/>
+            <label class="vn-char-filter-label"><span data-vn-label="filter">Filter</span>
+              <select id="vn-char-filter" class="dd-select">
+                <option value="all" data-vn-label="filterAll">All characters</option>
+                <option value="active" data-vn-label="filterActive">Active speaker</option>
+                <option value="visible" data-vn-label="filterVisible">Visible</option>
+                <option value="hidden" data-vn-label="filterHidden">Hidden</option>
+                <option value="mine" data-vn-label="filterMine">Assigned to me</option>
+              </select>
+            </label>
           </div>
 
           {{!-- Compact cards --}}
@@ -165,7 +189,10 @@
             {{#each chars}}
             <div class="vn-char-card {{#if this.active}}vn-char-card-active{{/if}}"
                  data-char-id="{{this.id}}" data-char-idx="{{this._idx}}"
-                 data-char-name="{{this.name}}">
+                 data-char-name="{{this.name}}" data-char-active="{{this.active}}" data-char-visible="{{this.visible}}" data-player-id="{{this.playerId}}" tabindex="0">
+              <label class="vn-card-btn vn-char-select-wrap" data-char-id="{{this.id}}" title="Select character">
+                <input type="checkbox" class="vn-char-select" data-char-id="{{this.id}}" aria-label="Select {{this.name}}"/>
+              </label>
               <div class="vn-char-card-thumb">
                 {{#if this.img}}<img src="{{this.img}}" alt=""/>
                 {{else}}<div class="vn-char-card-thumb-empty"><i class="fas fa-user-circle"></i></div>{{/if}}
@@ -282,7 +309,7 @@
 
                 {{!-- Spinners --}}
                 <div class="vn-insp-field">
-                  <label class="vn-insp-lbl">{{localize "DRAMADIRECTOR.vn.charScale"}}{{#if ../depthMode}} <i class="fas fa-layer-group" style="color:#ffe066;font-size:9px" title="{{localize "DRAMADIRECTOR.vn.depthModeTitle"}}"></i>{{/if}}</label>
+                  <label class="vn-insp-lbl">{{localize "DRAMADIRECTOR.vn.charScale"}}{{#if ../depthMode}} <i class="fas fa-layer-group" style="color:var(--vn-amber);font-size:9px" title="{{localize "DRAMADIRECTOR.vn.depthModeTitle"}}"></i>{{/if}}</label>
                   <input type="number" class="vn-char-scale vn-spinner" value="{{#if this.baseScale}}{{this.baseScale}}{{else}}{{#if this.scale}}{{this.scale}}{{else}}1{{/if}}{{/if}}" min="0.05" max="15" step="0.05"/>
                 </div>
                 <div class="vn-insp-spinners-grid">
@@ -304,14 +331,14 @@
                 <div class="vn-insp-flags">
                   <label class="vn-insp-flag"><input type="checkbox" class="vn-char-mirror"  {{#if this.mirror}} checked{{/if}}/> {{localize "DRAMADIRECTOR.vn.charMirror"}}</label>
                   <label class="vn-insp-flag"><input type="checkbox" class="vn-char-visible" {{#if this.visible}}checked{{/if}}/> {{localize "DRAMADIRECTOR.vn.charVisible"}}</label>
-                  <label class="vn-insp-flag"><input type="checkbox" class="vn-char-locked"  {{#if this.locked}} checked{{/if}}/> <i class="fas fa-lock" style="color:#f87171;font-size:9px"></i> {{localize "DRAMADIRECTOR.vn.charLocked"}}</label>
+                  <label class="vn-insp-flag"><input type="checkbox" class="vn-char-locked"  {{#if this.locked}} checked{{/if}}/> <i class="fas fa-lock" style="color:var(--vn-red);font-size:9px"></i> {{localize "DRAMADIRECTOR.vn.charLocked"}}</label>
                 </div>
 
                 {{!-- Animations --}}
                 <div class="vn-insp-field" style="margin-top:6px">
                   <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px">
-                    <label style="font-size:10px;color:#888">{{localize "DRAMADIRECTOR.vn.animLabel"}}</label>
-                    <label style="font-size:10px;color:#888">{{localize "DRAMADIRECTOR.vn.animHideLabel"}}</label>
+                    <label style="font-size:10px;color:var(--vn-text-dim)">{{localize "DRAMADIRECTOR.vn.animLabel"}}</label>
+                    <label style="font-size:10px;color:var(--vn-text-dim)">{{localize "DRAMADIRECTOR.vn.animHideLabel"}}</label>
                     <select class="vn-char-anim-in dd-select" style="font-size:10px">
                       <option value="none" {{#if (ddEq this.animIn "none")}}selected{{/if}}>— Нет —</option>
                       <option value="fade" {{#if (ddEq this.animIn "fade")}}selected{{/if}}>Угасание</option>
@@ -403,7 +430,7 @@
                   <button type="button" class="vn-emo-apply-btn {{#if (ddEq ../../this.activeEmotion this.name)}}active{{/if}}" data-char-action="apply-emotion" data-emo-idx="{{@index}}" title="{{localize "DRAMADIRECTOR.vn.emotionApply"}}"><i class="fas fa-check"></i></button>
                   <button type="button" class="dd-icon-btn dd-btn-danger-sm" data-char-action="remove-emotion" data-emo-idx="{{@index}}" title="{{localize "DRAMADIRECTOR.vn.emotionRemove"}}"><i class="fas fa-times"></i></button>
                   <div class="dd-row vn-emo-macro-row" style="margin-top:2px;gap:4px">
-                    <i class="fas fa-code" style="color:#888;font-size:10px;margin-left:2px" title="{{localize "DRAMADIRECTOR.interactiveMacro"}}"></i>
+                    <i class="fas fa-code" style="color:var(--vn-text-dim);font-size:10px;margin-left:2px" title="{{localize "DRAMADIRECTOR.interactiveMacro"}}"></i>
                     <select class="vn-char-emo-macro-sel dd-select" style="flex:1;font-size:11px">
                       <option value="">{{localize "DRAMADIRECTOR.noMacro"}}</option>
                       {{#each ../../macros}}
@@ -427,7 +454,7 @@
 
     {{!-- ─── DIALOGUE ─── --}}
     <div class="vn-tab-content dd-hidden" data-vtab-content="dialogue">
-      <p class="dd-hint" style="margin:0 0 8px;font-size:11px;color:#888">{{{localize "DRAMADIRECTOR.vn.dialogueHint"}}}</p>
+      <p class="dd-hint" style="margin:0 0 8px;font-size:11px;color:var(--vn-text-dim)">{{{localize "DRAMADIRECTOR.vn.dialogueHint"}}}</p>
       <section class="dd-section">
         <h3><i class="fas fa-comment-dots"></i> {{localize "DRAMADIRECTOR.vn.dlgSection"}}</h3>
         <div class="dd-row dd-row-pair">
@@ -439,7 +466,7 @@
         <div class="dd-row" style="margin-top:5px;gap:6px;align-items:center">
           <label class="dd-row-pair"><span>{{localize "DRAMADIRECTOR.vn.dlgAutoClose"}}</span>
             <input type="number" id="vn-dlg-auto" value="0" min="0" max="60" step="0.5" class="vn-spinner" style="width:60px"/>
-            <span style="font-size:11px;color:#888">s</span>
+            <span style="font-size:11px;color:var(--vn-text-dim)">s</span>
           </label>
         </div>
         <div class="dd-row" style="margin-top:6px;gap:6px">
@@ -475,15 +502,15 @@
             <button type="button" data-action="vn-layers-clear"   class="vn-btn-danger" title="{{localize "DRAMADIRECTOR.clearAll"}}"><i class="fas fa-trash"></i></button>
           </div>
         </div>
-        <p class="dd-hint" style="font-size:11px;color:#888;margin:0 0 6px">{{{localize "DRAMADIRECTOR.vn.layersHint"}}}</p>
+        <p class="dd-hint" style="font-size:11px;color:var(--vn-text-dim);margin:0 0 6px">{{{localize "DRAMADIRECTOR.vn.layersHint"}}}</p>
         <div class="vn-layer-list" id="vn-layer-list">
           {{#each layers}}
           <div class="vn-layer-row {{#if (ddEq this.type 'text')}}vn-layer-row-text{{else}}vn-layer-row-img{{/if}}" data-layer-idx="{{this._idx}}">
             <div class="vn-layer-row-header">
               <span class="vn-layer-type-badge {{this.type}}">{{this.type}}</span>
               <input type="text" class="vn-layer-name-inp dd-input" value="{{this.name}}" placeholder="{{localize "DRAMADIRECTOR.layerName"}}" style="flex:1;max-width:120px"/>
-              <label style="display:flex;align-items:center;gap:3px;font-size:11px;color:#888"><input type="checkbox" class="vn-layer-visible" {{#if this.visible}}checked{{/if}}/> {{localize "DRAMADIRECTOR.layerVisible"}}</label>
-              <label style="display:flex;align-items:center;gap:3px;font-size:11px;color:#888"><input type="checkbox" class="vn-layer-locked"  {{#if this.locked}} checked{{/if}}/> <i class="fas fa-lock" style="color:#f66"></i></label>
+              <label style="display:flex;align-items:center;gap:3px;font-size:11px;color:var(--vn-text-dim)"><input type="checkbox" class="vn-layer-visible" {{#if this.visible}}checked{{/if}}/> {{localize "DRAMADIRECTOR.layerVisible"}}</label>
+              <label style="display:flex;align-items:center;gap:3px;font-size:11px;color:var(--vn-text-dim)"><input type="checkbox" class="vn-layer-locked"  {{#if this.locked}} checked{{/if}}/> <i class="fas fa-lock" style="color:var(--vn-red)"></i></label>
               <button type="button" data-layer-action="move-up"   class="vn-order-btn" title="{{localize "DRAMADIRECTOR.layerMoveUp"}}"><i class="fas fa-arrow-up"></i></button>
               <button type="button" data-layer-action="move-down" class="vn-order-btn" title="{{localize "DRAMADIRECTOR.layerMoveDown"}}"><i class="fas fa-arrow-down"></i></button>
               <button type="button" data-layer-action="remove"    class="dd-btn-danger" title="{{localize "DRAMADIRECTOR.layerRemove"}}"><i class="fas fa-times"></i></button>
@@ -518,8 +545,8 @@
             </div>
             {{/if}}
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:6px">
-              <label style="font-size:10px;color:#888">{{localize "DRAMADIRECTOR.vn.animLabel"}}</label>
-              <label style="font-size:10px;color:#888">{{localize "DRAMADIRECTOR.vn.animHideLabel"}}</label>
+              <label style="font-size:10px;color:var(--vn-text-dim)">{{localize "DRAMADIRECTOR.vn.animLabel"}}</label>
+              <label style="font-size:10px;color:var(--vn-text-dim)">{{localize "DRAMADIRECTOR.vn.animHideLabel"}}</label>
               <select class="vn-layer-anim-in dd-select" style="font-size:10px">
                       <option value="none" {{#if (ddEq this.animIn "none")}}selected{{/if}}>— Нет —</option>
                       <option value="fade" {{#if (ddEq this.animIn "fade")}}selected{{/if}}>Угасание</option>
@@ -567,13 +594,13 @@
               {{/if}}
               <div class="vn-insp-spinner-cell"><label>Opacity</label><input type="number" class="vn-layer-opacity vn-spinner" value="{{this.opacity}}" min="0" max="1" step="0.05"/></div>
               <div class="vn-insp-spinner-cell">
-                <label>Scale{{#if ../depthMode}} <i class="fas fa-layer-group" style="color:#ffe066;font-size:9px" title="{{localize "DRAMADIRECTOR.vn.depthModeTitle"}}"></i>{{/if}}</label>
+                <label>Scale{{#if ../depthMode}} <i class="fas fa-layer-group" style="color:var(--vn-amber);font-size:9px" title="{{localize "DRAMADIRECTOR.vn.depthModeTitle"}}"></i>{{/if}}</label>
                 <input type="number" class="vn-layer-scale vn-spinner" value="{{#if this.baseScale}}{{this.baseScale}}{{else}}{{#if this.scale}}{{this.scale}}{{else}}1{{/if}}{{/if}}" min="0.05" step="0.05"/>
               </div>
             </div>
           </div>
           {{else}}
-          <div class="dd-empty-layers" style="color:#666;text-align:center;padding:14px;">{{localize "DRAMADIRECTOR.noLayers"}}</div>
+          <div class="dd-empty-layers" style="color:var(--vn-text-dim);text-align:center;padding:14px;">{{localize "DRAMADIRECTOR.noLayers"}}</div>
           {{/each}}
         </div>
         <div class="vn-chars-presets-bar" style="margin-top:8px">
@@ -605,15 +632,15 @@
             <button type="button" data-action="vn-iimg-clear" class="vn-btn-danger" title="{{localize "DRAMADIRECTOR.clearAllInteractive"}}"><i class="fas fa-trash"></i></button>
           </div>
         </div>
-        <p class="dd-hint" style="font-size:11px;color:#777;margin:0 0 6px">{{localize "DRAMADIRECTOR.interactiveHint"}}</p>
+        <p class="dd-hint" style="font-size:11px;color:var(--vn-text-dim);margin:0 0 6px">{{localize "DRAMADIRECTOR.interactiveHint"}}</p>
         <div class="vn-layer-list" id="vn-iimg-list">
           {{#each interactiveImages}}
           <div class="vn-layer-row vn-iimg-row" data-iimg-idx="{{this._idx}}">
             <div class="vn-layer-row-header">
-              <i class="fas fa-hand-pointer" style="color:#ffe066;font-size:11px"></i>
+              <i class="fas fa-hand-pointer" style="color:var(--vn-amber);font-size:11px"></i>
               <input type="text" class="vn-iimg-name-inp dd-input" value="{{this.name}}" placeholder="{{localize "DRAMADIRECTOR.interactiveName"}}" style="flex:1;max-width:120px"/>
-              <label style="display:flex;align-items:center;gap:3px;font-size:11px;color:#888"><input type="checkbox" class="vn-iimg-visible" {{#if this.visible}}checked{{/if}}/> {{localize "DRAMADIRECTOR.layerVisible"}}</label>
-              <label style="display:flex;align-items:center;gap:3px;font-size:11px;color:#888"><input type="checkbox" class="vn-iimg-locked"  {{#if this.locked}}checked{{/if}}/> <i class="fas fa-lock" style="color:#f66"></i></label>
+              <label style="display:flex;align-items:center;gap:3px;font-size:11px;color:var(--vn-text-dim)"><input type="checkbox" class="vn-iimg-visible" {{#if this.visible}}checked{{/if}}/> {{localize "DRAMADIRECTOR.layerVisible"}}</label>
+              <label style="display:flex;align-items:center;gap:3px;font-size:11px;color:var(--vn-text-dim)"><input type="checkbox" class="vn-iimg-locked"  {{#if this.locked}}checked{{/if}}/> <i class="fas fa-lock" style="color:var(--vn-red)"></i></label>
               <button type="button" data-iimg-action="remove" class="dd-btn-danger" title="{{localize "DRAMADIRECTOR.layerRemove"}}"><i class="fas fa-times"></i></button>
             </div>
             <div class="dd-row" style="margin-top:4px">
@@ -625,11 +652,11 @@
               <button type="button" data-iimg-action="browse-hover"><i class="fas fa-folder-open"></i></button>
             </div>
             <div class="dd-row" style="margin-top:3px;gap:10px">
-              <label style="display:flex;align-items:center;gap:3px;font-size:11px;color:#aaa" title="{{localize "DRAMADIRECTOR.vn.iimgOnHoverTitle"}}"><input type="checkbox" class="vn-iimg-trigger-hover" {{#if this.triggerOnHover}}checked{{/if}}/> {{localize "DRAMADIRECTOR.vn.iimgOnHoverLabel"}}</label>
-              <label style="display:flex;align-items:center;gap:3px;font-size:11px;color:#aaa" title="{{localize "DRAMADIRECTOR.vn.iimgOnClickTitle"}}"><input type="checkbox" class="vn-iimg-trigger-click" {{#if this.triggerOnClick}}checked{{/if}}/> {{localize "DRAMADIRECTOR.vn.iimgOnClickLabel"}}</label>
+              <label style="display:flex;align-items:center;gap:3px;font-size:11px;color:var(--vn-text-dim)" title="{{localize "DRAMADIRECTOR.vn.iimgOnHoverTitle"}}"><input type="checkbox" class="vn-iimg-trigger-hover" {{#if this.triggerOnHover}}checked{{/if}}/> {{localize "DRAMADIRECTOR.vn.iimgOnHoverLabel"}}</label>
+              <label style="display:flex;align-items:center;gap:3px;font-size:11px;color:var(--vn-text-dim)" title="{{localize "DRAMADIRECTOR.vn.iimgOnClickTitle"}}"><input type="checkbox" class="vn-iimg-trigger-click" {{#if this.triggerOnClick}}checked{{/if}}/> {{localize "DRAMADIRECTOR.vn.iimgOnClickLabel"}}</label>
             </div>
             <div class="dd-row" style="margin-top:3px">
-              <label style="font-size:11px;color:#888;min-width:50px">{{localize "DRAMADIRECTOR.interactiveMacro"}}</label>
+              <label style="font-size:11px;color:var(--vn-text-dim);min-width:50px">{{localize "DRAMADIRECTOR.interactiveMacro"}}</label>
               <select class="vn-iimg-macro-sel dd-select" style="flex:1">
                 <option value="">{{localize "DRAMADIRECTOR.noMacro"}}</option>
                 {{#each ../macros}}
@@ -638,8 +665,8 @@
               </select>
             </div>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:6px">
-              <label style="font-size:10px;color:#888">{{localize "DRAMADIRECTOR.vn.animLabel"}}</label>
-              <label style="font-size:10px;color:#888">{{localize "DRAMADIRECTOR.vn.animHideLabel"}}</label>
+              <label style="font-size:10px;color:var(--vn-text-dim)">{{localize "DRAMADIRECTOR.vn.animLabel"}}</label>
+              <label style="font-size:10px;color:var(--vn-text-dim)">{{localize "DRAMADIRECTOR.vn.animHideLabel"}}</label>
               <select class="vn-iimg-anim-in dd-select" style="font-size:10px">
                       <option value="none" {{#if (ddEq this.animIn "none")}}selected{{/if}}>— Нет —</option>
                       <option value="fade" {{#if (ddEq this.animIn "fade")}}selected{{/if}}>Угасание</option>
@@ -685,13 +712,13 @@
               <div class="vn-insp-spinner-cell"><label>H</label><input type="number" class="vn-iimg-h vn-spinner" value="{{this.height}}" min="1" step="5"/></div>
               <div class="vn-insp-spinner-cell"><label>Opacity</label><input type="number" class="vn-iimg-opacity vn-spinner" value="{{this.opacity}}" min="0" max="1" step="0.05"/></div>
               <div class="vn-insp-spinner-cell">
-                <label>Scale{{#if ../depthMode}} <i class="fas fa-layer-group" style="color:#ffe066;font-size:9px" title="{{localize "DRAMADIRECTOR.vn.depthModeTitle"}}"></i>{{/if}}</label>
+                <label>Scale{{#if ../depthMode}} <i class="fas fa-layer-group" style="color:var(--vn-amber);font-size:9px" title="{{localize "DRAMADIRECTOR.vn.depthModeTitle"}}"></i>{{/if}}</label>
                 <input type="number" class="vn-iimg-scale vn-spinner" value="{{#if this.baseScale}}{{this.baseScale}}{{else}}{{#if this.scale}}{{this.scale}}{{else}}1{{/if}}{{/if}}" min="0.05" step="0.05"/>
               </div>
             </div>
           </div>
           {{else}}
-          <div class="dd-empty-layers" style="color:#666;text-align:center;padding:14px;">{{localize "DRAMADIRECTOR.noInteractiveImages"}}</div>
+          <div class="dd-empty-layers" style="color:var(--vn-text-dim);text-align:center;padding:14px;">{{localize "DRAMADIRECTOR.noInteractiveImages"}}</div>
           {{/each}}
         </div>
         <div class="vn-chars-presets-bar" style="margin-top:8px">
@@ -715,10 +742,11 @@
 
     {{!-- ─── PRESETS ─── --}}
     <div class="vn-tab-content dd-hidden" data-vtab-content="presets">
+      <div id="vn-preset-manager"></div>
 
       <section class="dd-section">
         <h3><i class="fas fa-film"></i> {{localize "DRAMADIRECTOR.vn.presetsSection"}}</h3>
-        <p class="dd-hint" style="font-size:11px;color:#888;margin:0 0 6px">{{localize "DRAMADIRECTOR.vn.presetsSceneHint"}}</p>
+        <p class="dd-hint" style="font-size:11px;color:var(--vn-text-dim);margin:0 0 6px">{{localize "DRAMADIRECTOR.vn.presetsSceneHint"}}</p>
         <div class="dd-row">
           <select id="vn-scene-select" class="dd-select" style="flex:1">
             <option value="">{{localize "DRAMADIRECTOR.vn.presetsLoad"}}</option>
@@ -763,6 +791,13 @@
 
     </div>{{!-- /presets --}}
 
+
+    <div class="vn-tab-content dd-hidden" data-vtab-content="scenario">
+      <h3><i class="fas fa-list-ol"></i> <span data-vn-label="scenario">Scenario</span></h3>
+      <p class="dd-hint" data-vn-label="scenarioHint">Prepare scenes and play the story one cue at a time.</p>
+      <div id="vn-cue-manager"></div>
+      <div id="vn-scene-library"></div>
+    </div>
 
     {{!-- ─── SETTINGS ─── --}}
     <div class="vn-tab-content dd-hidden" data-vtab-content="settings">
@@ -989,14 +1024,14 @@
           <div class="vn-macro-list">
 
             <div class="vn-macro-section-title"><i class="fas fa-history"></i> {{localize "DRAMADIRECTOR.vn.macro.sectionAutoSave"}}</div>
-            <div class="vn-macro-card"><div class="vn-macro-card-header"><span class="vn-macro-card-title"><i class="fas fa-save" style="color:#4ade80"></i> {{localize "DRAMADIRECTOR.vn.macro.autoSave"}}</span><button class="vn-macro-card-copy" data-macro="DDVNApi.autoSave();" title="Copy"><i class="fas fa-copy"></i></button></div><pre class="vn-macro-card-code">DDVNApi.autoSave();</pre></div>
-            <div class="vn-macro-card"><div class="vn-macro-card-header"><span class="vn-macro-card-title"><i class="fas fa-history" style="color:#67e8f9"></i> {{localize "DRAMADIRECTOR.vn.macro.autoLoad"}}</span><button class="vn-macro-card-copy" data-macro="DDVNApi.autoLoad();" title="Copy"><i class="fas fa-copy"></i></button></div><pre class="vn-macro-card-code">DDVNApi.autoLoad();</pre></div>
+            <div class="vn-macro-card"><div class="vn-macro-card-header"><span class="vn-macro-card-title"><i class="fas fa-save" style="color:var(--vn-amber)"></i> {{localize "DRAMADIRECTOR.vn.macro.autoSave"}}</span><button class="vn-macro-card-copy" data-macro="DDVNApi.autoSave();" title="Copy"><i class="fas fa-copy"></i></button></div><pre class="vn-macro-card-code">DDVNApi.autoSave();</pre></div>
+            <div class="vn-macro-card"><div class="vn-macro-card-header"><span class="vn-macro-card-title"><i class="fas fa-history" style="color:var(--vn-amber)"></i> {{localize "DRAMADIRECTOR.vn.macro.autoLoad"}}</span><button class="vn-macro-card-copy" data-macro="DDVNApi.autoLoad();" title="Copy"><i class="fas fa-copy"></i></button></div><pre class="vn-macro-card-code">DDVNApi.autoLoad();</pre></div>
 
             <div class="vn-macro-section-title"><i class="fas fa-theater-masks"></i> {{localize "DRAMADIRECTOR.vn.macro.sectionEmotions"}}</div>
             {{#if chars}}{{#each chars}}{{#if this.emotions.length}}
             <div class="vn-macro-card">
               <div class="vn-macro-card-header">
-                <span class="vn-macro-card-title"><i class="fas fa-theater-masks" style="color:#c8f"></i>{{#if this.img}}<img src="{{this.img}}" style="width:16px;height:16px;border-radius:2px;object-fit:cover;vertical-align:middle;margin:0 3px"/>{{/if}}{{this.name}}</span>
+                <span class="vn-macro-card-title"><i class="fas fa-theater-masks" style="color:var(--vn-amber)"></i>{{#if this.img}}<img src="{{this.img}}" style="width:16px;height:16px;border-radius:2px;object-fit:cover;vertical-align:middle;margin:0 3px"/>{{/if}}{{this.name}}</span>
                 <div style="display:flex;gap:3px;align-items:center">
                   <code class="vn-macro-id-badge" data-copy-id="{{this.id}}" style="cursor:pointer" title="{{localize "DRAMADIRECTOR.vn.copyIdTitle"}}">{{this.id}}</code>
                   <button class="vn-macro-card-copy vn-macro-reset-btn" data-char-id="{{this.id}}" title="{{localize "DRAMADIRECTOR.vn.copyResetMacroTitle"}}"><i class="fas fa-undo"></i></button>
@@ -1016,38 +1051,38 @@
             {{else}}<div class="vn-macro-card vn-macro-card-empty"><i class="fas fa-info-circle"></i> {{localize "DRAMADIRECTOR.vn.macro.noCharsYet"}}</div>{{/if}}
 
             <div class="vn-macro-section-title"><i class="fas fa-wrench"></i> {{localize "DRAMADIRECTOR.vn.macro.sectionUtility"}}</div>
-            <div class="vn-macro-card"><div class="vn-macro-card-header"><span class="vn-macro-card-title"><i class="fas fa-play" style="color:#5ef"></i> {{localize "DRAMADIRECTOR.vn.macro.open"}}</span><button class="vn-macro-card-copy" data-macro="DDVNApi.open();" title="Copy"><i class="fas fa-copy"></i></button></div><pre class="vn-macro-card-code">DDVNApi.open();</pre></div>
-            <div class="vn-macro-card"><div class="vn-macro-card-header"><span class="vn-macro-card-title"><i class="fas fa-eye" style="color:#5ef"></i> {{localize "DRAMADIRECTOR.vn.macro.openLocal"}}</span><button class="vn-macro-card-copy" data-macro="DDVNApi.openLocal();" title="Copy"><i class="fas fa-copy"></i></button></div><pre class="vn-macro-card-code">DDVNApi.openLocal();</pre></div>
-            <div class="vn-macro-card"><div class="vn-macro-card-header"><span class="vn-macro-card-title"><i class="fas fa-eye" style="color:#5ef"></i> {{localize "DRAMADIRECTOR.vn.macro.showToPlayers"}}</span><button class="vn-macro-card-copy" data-macro="DDVNApi.showToPlayers();" title="Copy"><i class="fas fa-copy"></i></button></div><pre class="vn-macro-card-code">DDVNApi.showToPlayers();</pre></div>
-            <div class="vn-macro-card"><div class="vn-macro-card-header"><span class="vn-macro-card-title"><i class="fas fa-stop" style="color:#e55"></i> {{localize "DRAMADIRECTOR.vn.macro.stop"}}</span><button class="vn-macro-card-copy" data-macro="DDVNApi.stop();" title="Copy"><i class="fas fa-copy"></i></button></div><pre class="vn-macro-card-code">DDVNApi.stop();</pre></div>
-            <div class="vn-macro-card"><div class="vn-macro-card-header"><span class="vn-macro-card-title"><i class="fas fa-columns" style="color:#aaf"></i> {{localize "DRAMADIRECTOR.vn.macro.openPanel"}}</span><button class="vn-macro-card-copy" data-macro="DDVNApi.openPanel();" title="Copy"><i class="fas fa-copy"></i></button></div><pre class="vn-macro-card-code">DDVNApi.openPanel();</pre></div>
-            <div class="vn-macro-card"><div class="vn-macro-card-header"><span class="vn-macro-card-title"><i class="fas fa-database" style="color:#aaf"></i> {{localize "DRAMADIRECTOR.vn.macro.getState"}}</span><button class="vn-macro-card-copy" data-macro="const state = DDVNApi.getState();\nconsole.log(state);" title="Copy"><i class="fas fa-copy"></i></button></div><pre class="vn-macro-card-code">const state = DDVNApi.getState();</pre></div>
+            <div class="vn-macro-card"><div class="vn-macro-card-header"><span class="vn-macro-card-title"><i class="fas fa-play" style="color:var(--vn-amber)"></i> {{localize "DRAMADIRECTOR.vn.macro.open"}}</span><button class="vn-macro-card-copy" data-macro="DDVNApi.open();" title="Copy"><i class="fas fa-copy"></i></button></div><pre class="vn-macro-card-code">DDVNApi.open();</pre></div>
+            <div class="vn-macro-card"><div class="vn-macro-card-header"><span class="vn-macro-card-title"><i class="fas fa-eye" style="color:var(--vn-amber)"></i> {{localize "DRAMADIRECTOR.vn.macro.openLocal"}}</span><button class="vn-macro-card-copy" data-macro="DDVNApi.openLocal();" title="Copy"><i class="fas fa-copy"></i></button></div><pre class="vn-macro-card-code">DDVNApi.openLocal();</pre></div>
+            <div class="vn-macro-card"><div class="vn-macro-card-header"><span class="vn-macro-card-title"><i class="fas fa-eye" style="color:var(--vn-amber)"></i> {{localize "DRAMADIRECTOR.vn.macro.showToPlayers"}}</span><button class="vn-macro-card-copy" data-macro="DDVNApi.showToPlayers();" title="Copy"><i class="fas fa-copy"></i></button></div><pre class="vn-macro-card-code">DDVNApi.showToPlayers();</pre></div>
+            <div class="vn-macro-card"><div class="vn-macro-card-header"><span class="vn-macro-card-title"><i class="fas fa-stop" style="color:var(--vn-red)"></i> {{localize "DRAMADIRECTOR.vn.macro.stop"}}</span><button class="vn-macro-card-copy" data-macro="DDVNApi.stop();" title="Copy"><i class="fas fa-copy"></i></button></div><pre class="vn-macro-card-code">DDVNApi.stop();</pre></div>
+            <div class="vn-macro-card"><div class="vn-macro-card-header"><span class="vn-macro-card-title"><i class="fas fa-columns" style="color:var(--vn-amber)"></i> {{localize "DRAMADIRECTOR.vn.macro.openPanel"}}</span><button class="vn-macro-card-copy" data-macro="DDVNApi.openPanel();" title="Copy"><i class="fas fa-copy"></i></button></div><pre class="vn-macro-card-code">DDVNApi.openPanel();</pre></div>
+            <div class="vn-macro-card"><div class="vn-macro-card-header"><span class="vn-macro-card-title"><i class="fas fa-database" style="color:var(--vn-amber)"></i> {{localize "DRAMADIRECTOR.vn.macro.getState"}}</span><button class="vn-macro-card-copy" data-macro="const state = DDVNApi.getState();\nconsole.log(state);" title="Copy"><i class="fas fa-copy"></i></button></div><pre class="vn-macro-card-code">const state = DDVNApi.getState();</pre></div>
 
             <div class="vn-macro-section-title"><i class="fas fa-comment-dots"></i> Диалог</div>
-            <div class="vn-macro-card"><div class="vn-macro-card-header"><span class="vn-macro-card-title"><i class="fas fa-comment-dots" style="color:#ffe066"></i> {{localize "DRAMADIRECTOR.vn.macro.showDialogue"}}</span><button class="vn-macro-card-copy" data-macro="DDVNApi.showDialogue('Name', 'Text...', '#ffe066', 5);" title="Copy"><i class="fas fa-copy"></i></button></div><pre class="vn-macro-card-code">DDVNApi.showDialogue('Name', 'Text...', '#ffe066', 5);</pre></div>
-            <div class="vn-macro-card"><div class="vn-macro-card-header"><span class="vn-macro-card-title"><i class="fas fa-eye-slash" style="color:#888"></i> {{localize "DRAMADIRECTOR.vn.macro.hideDialogue"}}</span><button class="vn-macro-card-copy" data-macro="DDVNApi.hideDialogue();" title="Copy"><i class="fas fa-copy"></i></button></div><pre class="vn-macro-card-code">DDVNApi.hideDialogue();</pre></div>
+            <div class="vn-macro-card"><div class="vn-macro-card-header"><span class="vn-macro-card-title"><i class="fas fa-comment-dots" style="color:var(--vn-amber)"></i> {{localize "DRAMADIRECTOR.vn.macro.showDialogue"}}</span><button class="vn-macro-card-copy" data-macro="DDVNApi.showDialogue('Name', 'Text...', '#ffe066', 5);" title="Copy"><i class="fas fa-copy"></i></button></div><pre class="vn-macro-card-code">DDVNApi.showDialogue('Name', 'Text...', '#ffe066', 5);</pre></div>
+            <div class="vn-macro-card"><div class="vn-macro-card-header"><span class="vn-macro-card-title"><i class="fas fa-eye-slash" style="color:var(--vn-text-dim)"></i> {{localize "DRAMADIRECTOR.vn.macro.hideDialogue"}}</span><button class="vn-macro-card-copy" data-macro="DDVNApi.hideDialogue();" title="Copy"><i class="fas fa-copy"></i></button></div><pre class="vn-macro-card-code">DDVNApi.hideDialogue();</pre></div>
 
             <div class="vn-macro-section-title"><i class="fas fa-users"></i> Персонажи</div>
-            <div class="vn-macro-card"><div class="vn-macro-card-header"><span class="vn-macro-card-title"><i class="fas fa-lightbulb" style="color:#ffe066"></i> {{localize "DRAMADIRECTOR.vn.macro.activateChar"}}</span><button class="vn-macro-card-copy" data-macro="DDVNApi.activateChar('char-id-here');" title="Copy"><i class="fas fa-copy"></i></button></div><pre class="vn-macro-card-code">DDVNApi.activateChar('char-id-here');</pre></div>
-            <div class="vn-macro-card"><div class="vn-macro-card-header"><span class="vn-macro-card-title"><i class="fas fa-eye-slash" style="color:#888"></i> {{localize "DRAMADIRECTOR.vn.macro.deactivateAll"}}</span><button class="vn-macro-card-copy" data-macro="DDVNApi.deactivateAll();" title="Copy"><i class="fas fa-copy"></i></button></div><pre class="vn-macro-card-code">DDVNApi.deactivateAll();</pre></div>
-            <div class="vn-macro-card"><div class="vn-macro-card-header"><span class="vn-macro-card-title"><i class="fas fa-theater-masks" style="color:#c8f"></i> {{localize "DRAMADIRECTOR.vn.macro.listEmotions"}}</span><button class="vn-macro-card-copy" data-macro="DDVNApi.listEmotions('char-id-here');" title="Copy"><i class="fas fa-copy"></i></button></div><pre class="vn-macro-card-code">DDVNApi.listEmotions('char-id-here');</pre></div>
-            <div class="vn-macro-card"><div class="vn-macro-card-header"><span class="vn-macro-card-title"><i class="fas fa-film" style="color:#c8f"></i> {{localize "DRAMADIRECTOR.vn.macro.emotionSequence"}}</span><button class="vn-macro-card-copy" data-macro="// Emotion sequence\nconst id = 'char-id-here';\nDDVNApi.setEmotion(id, 'surprised');\nawait new Promise(r => setTimeout(r, 1500));\nDDVNApi.setEmotion(id, 'angry');\nawait new Promise(r => setTimeout(r, 2000));\nDDVNApi.resetEmotion(id);" title="Copy"><i class="fas fa-copy"></i></button></div><pre class="vn-macro-card-code">DDVNApi.setEmotion(id, 'emotion');</pre></div>
+            <div class="vn-macro-card"><div class="vn-macro-card-header"><span class="vn-macro-card-title"><i class="fas fa-lightbulb" style="color:var(--vn-amber)"></i> {{localize "DRAMADIRECTOR.vn.macro.activateChar"}}</span><button class="vn-macro-card-copy" data-macro="DDVNApi.activateChar('char-id-here');" title="Copy"><i class="fas fa-copy"></i></button></div><pre class="vn-macro-card-code">DDVNApi.activateChar('char-id-here');</pre></div>
+            <div class="vn-macro-card"><div class="vn-macro-card-header"><span class="vn-macro-card-title"><i class="fas fa-eye-slash" style="color:var(--vn-text-dim)"></i> {{localize "DRAMADIRECTOR.vn.macro.deactivateAll"}}</span><button class="vn-macro-card-copy" data-macro="DDVNApi.deactivateAll();" title="Copy"><i class="fas fa-copy"></i></button></div><pre class="vn-macro-card-code">DDVNApi.deactivateAll();</pre></div>
+            <div class="vn-macro-card"><div class="vn-macro-card-header"><span class="vn-macro-card-title"><i class="fas fa-theater-masks" style="color:var(--vn-amber)"></i> {{localize "DRAMADIRECTOR.vn.macro.listEmotions"}}</span><button class="vn-macro-card-copy" data-macro="DDVNApi.listEmotions('char-id-here');" title="Copy"><i class="fas fa-copy"></i></button></div><pre class="vn-macro-card-code">DDVNApi.listEmotions('char-id-here');</pre></div>
+            <div class="vn-macro-card"><div class="vn-macro-card-header"><span class="vn-macro-card-title"><i class="fas fa-film" style="color:var(--vn-amber)"></i> {{localize "DRAMADIRECTOR.vn.macro.emotionSequence"}}</span><button class="vn-macro-card-copy" data-macro="// Emotion sequence\nconst id = 'char-id-here';\nDDVNApi.setEmotion(id, 'surprised');\nawait new Promise(r => setTimeout(r, 1500));\nDDVNApi.setEmotion(id, 'angry');\nawait new Promise(r => setTimeout(r, 2000));\nDDVNApi.resetEmotion(id);" title="Copy"><i class="fas fa-copy"></i></button></div><pre class="vn-macro-card-code">DDVNApi.setEmotion(id, 'emotion');</pre></div>
 
             <div class="vn-macro-section-title"><i class="fas fa-image"></i> Фон</div>
-            <div class="vn-macro-card"><div class="vn-macro-card-header"><span class="vn-macro-card-title"><i class="fas fa-image" style="color:#7df"></i> {{localize "DRAMADIRECTOR.vn.macro.setBackground"}}</span><button class="vn-macro-card-copy" data-macro="DDVNApi.setBackground('path/to/image.webp');" title="Copy"><i class="fas fa-copy"></i></button></div><pre class="vn-macro-card-code">DDVNApi.setBackground('path/to/image.webp');</pre></div>
+            <div class="vn-macro-card"><div class="vn-macro-card-header"><span class="vn-macro-card-title"><i class="fas fa-image" style="color:var(--vn-amber)"></i> {{localize "DRAMADIRECTOR.vn.macro.setBackground"}}</span><button class="vn-macro-card-copy" data-macro="DDVNApi.setBackground('path/to/image.webp');" title="Copy"><i class="fas fa-copy"></i></button></div><pre class="vn-macro-card-code">DDVNApi.setBackground('path/to/image.webp');</pre></div>
 
             <div class="vn-macro-section-title"><i class="fas fa-bookmark"></i> Пресеты</div>
-            <div class="vn-macro-card"><div class="vn-macro-card-header"><span class="vn-macro-card-title"><i class="fas fa-film" style="color:#c8f"></i> {{localize "DRAMADIRECTOR.vn.macro.loadScenePreset"}}</span><button class="vn-macro-card-copy" data-macro="DDVNApi.loadScenePreset('MyScene');" title="Copy"><i class="fas fa-copy"></i></button></div><pre class="vn-macro-card-code">DDVNApi.loadScenePreset('MyScene');</pre></div>
-            <div class="vn-macro-card"><div class="vn-macro-card-header"><span class="vn-macro-card-title"><i class="fas fa-save" style="color:#c8f"></i> {{localize "DRAMADIRECTOR.vn.macro.saveScenePreset"}}</span><button class="vn-macro-card-copy" data-macro="await DDVNApi.saveScenePreset('MyScene');" title="Copy"><i class="fas fa-copy"></i></button></div><pre class="vn-macro-card-code">await DDVNApi.saveScenePreset('MyScene');</pre></div>
-            <div class="vn-macro-card"><div class="vn-macro-card-header"><span class="vn-macro-card-title"><i class="fas fa-users" style="color:#adf"></i> {{localize "DRAMADIRECTOR.vn.macro.loadCharPreset"}}</span><button class="vn-macro-card-copy" data-macro="DDVNApi.loadCharPreset('MyRoster');" title="Copy"><i class="fas fa-copy"></i></button></div><pre class="vn-macro-card-code">DDVNApi.loadCharPreset('MyRoster');</pre></div>
-            <div class="vn-macro-card"><div class="vn-macro-card-header"><span class="vn-macro-card-title"><i class="fas fa-layer-group" style="color:#adf"></i> {{localize "DRAMADIRECTOR.vn.macro.loadLayerPreset"}}</span><button class="vn-macro-card-copy" data-macro="DDVNApi.loadLayerPreset('MyLayers');" title="Copy"><i class="fas fa-copy"></i></button></div><pre class="vn-macro-card-code">DDVNApi.loadLayerPreset('MyLayers');</pre></div>
-            <div class="vn-macro-card"><div class="vn-macro-card-header"><span class="vn-macro-card-title"><i class="fas fa-hand-pointer" style="color:#adf"></i> {{localize "DRAMADIRECTOR.vn.macro.loadIimgPreset"}}</span><button class="vn-macro-card-copy" data-macro="DDVNApi.loadIimgPreset('MyImages');" title="Copy"><i class="fas fa-copy"></i></button></div><pre class="vn-macro-card-code">DDVNApi.loadIimgPreset('MyImages');</pre></div>
-            <div class="vn-macro-card"><div class="vn-macro-card-header"><span class="vn-macro-card-title"><i class="fas fa-list" style="color:#adf"></i> {{localize "DRAMADIRECTOR.vn.macro.listPresets"}}</span><button class="vn-macro-card-copy" data-macro="DDVNApi.listPresets();" title="Copy"><i class="fas fa-copy"></i></button></div><pre class="vn-macro-card-code">DDVNApi.listPresets();</pre></div>
-            <div class="vn-macro-card"><div class="vn-macro-card-header"><span class="vn-macro-card-title"><i class="fas fa-trash" style="color:#e55"></i> {{localize "DRAMADIRECTOR.vn.macro.deletePreset"}}</span><button class="vn-macro-card-copy" data-macro="await DDVNApi.deletePreset('scene', 'MyScene');" title="Copy"><i class="fas fa-copy"></i></button></div><pre class="vn-macro-card-code">await DDVNApi.deletePreset('scene', 'MyScene');</pre></div>
+            <div class="vn-macro-card"><div class="vn-macro-card-header"><span class="vn-macro-card-title"><i class="fas fa-film" style="color:var(--vn-amber)"></i> {{localize "DRAMADIRECTOR.vn.macro.loadScenePreset"}}</span><button class="vn-macro-card-copy" data-macro="DDVNApi.loadScenePreset('MyScene');" title="Copy"><i class="fas fa-copy"></i></button></div><pre class="vn-macro-card-code">DDVNApi.loadScenePreset('MyScene');</pre></div>
+            <div class="vn-macro-card"><div class="vn-macro-card-header"><span class="vn-macro-card-title"><i class="fas fa-save" style="color:var(--vn-amber)"></i> {{localize "DRAMADIRECTOR.vn.macro.saveScenePreset"}}</span><button class="vn-macro-card-copy" data-macro="await DDVNApi.saveScenePreset('MyScene');" title="Copy"><i class="fas fa-copy"></i></button></div><pre class="vn-macro-card-code">await DDVNApi.saveScenePreset('MyScene');</pre></div>
+            <div class="vn-macro-card"><div class="vn-macro-card-header"><span class="vn-macro-card-title"><i class="fas fa-users" style="color:var(--vn-amber)"></i> {{localize "DRAMADIRECTOR.vn.macro.loadCharPreset"}}</span><button class="vn-macro-card-copy" data-macro="DDVNApi.loadCharPreset('MyRoster');" title="Copy"><i class="fas fa-copy"></i></button></div><pre class="vn-macro-card-code">DDVNApi.loadCharPreset('MyRoster');</pre></div>
+            <div class="vn-macro-card"><div class="vn-macro-card-header"><span class="vn-macro-card-title"><i class="fas fa-layer-group" style="color:var(--vn-amber)"></i> {{localize "DRAMADIRECTOR.vn.macro.loadLayerPreset"}}</span><button class="vn-macro-card-copy" data-macro="DDVNApi.loadLayerPreset('MyLayers');" title="Copy"><i class="fas fa-copy"></i></button></div><pre class="vn-macro-card-code">DDVNApi.loadLayerPreset('MyLayers');</pre></div>
+            <div class="vn-macro-card"><div class="vn-macro-card-header"><span class="vn-macro-card-title"><i class="fas fa-hand-pointer" style="color:var(--vn-amber)"></i> {{localize "DRAMADIRECTOR.vn.macro.loadIimgPreset"}}</span><button class="vn-macro-card-copy" data-macro="DDVNApi.loadIimgPreset('MyImages');" title="Copy"><i class="fas fa-copy"></i></button></div><pre class="vn-macro-card-code">DDVNApi.loadIimgPreset('MyImages');</pre></div>
+            <div class="vn-macro-card"><div class="vn-macro-card-header"><span class="vn-macro-card-title"><i class="fas fa-list" style="color:var(--vn-amber)"></i> {{localize "DRAMADIRECTOR.vn.macro.listPresets"}}</span><button class="vn-macro-card-copy" data-macro="DDVNApi.listPresets();" title="Copy"><i class="fas fa-copy"></i></button></div><pre class="vn-macro-card-code">DDVNApi.listPresets();</pre></div>
+            <div class="vn-macro-card"><div class="vn-macro-card-header"><span class="vn-macro-card-title"><i class="fas fa-trash" style="color:var(--vn-red)"></i> {{localize "DRAMADIRECTOR.vn.macro.deletePreset"}}</span><button class="vn-macro-card-copy" data-macro="await DDVNApi.deletePreset('scene', 'MyScene');" title="Copy"><i class="fas fa-copy"></i></button></div><pre class="vn-macro-card-code">await DDVNApi.deletePreset('scene', 'MyScene');</pre></div>
 
             <div class="vn-macro-section-title"><i class="fas fa-save"></i> Сохранения</div>
-            <div class="vn-macro-card"><div class="vn-macro-card-header"><span class="vn-macro-card-title"><i class="fas fa-save" style="color:#5ef"></i> {{localize "DRAMADIRECTOR.vn.macro.quickSave"}}</span><button class="vn-macro-card-copy" data-macro="await DDVNApi.quickSave();" title="Copy"><i class="fas fa-copy"></i></button></div><pre class="vn-macro-card-code">await DDVNApi.quickSave();</pre></div>
-            <div class="vn-macro-card"><div class="vn-macro-card-header"><span class="vn-macro-card-title"><i class="fas fa-upload" style="color:#5ef"></i> {{localize "DRAMADIRECTOR.vn.macro.quickLoad"}}</span><button class="vn-macro-card-copy" data-macro="DDVNApi.quickLoad();" title="Copy"><i class="fas fa-copy"></i></button></div><pre class="vn-macro-card-code">DDVNApi.quickLoad();</pre></div>
+            <div class="vn-macro-card"><div class="vn-macro-card-header"><span class="vn-macro-card-title"><i class="fas fa-save" style="color:var(--vn-amber)"></i> {{localize "DRAMADIRECTOR.vn.macro.quickSave"}}</span><button class="vn-macro-card-copy" data-macro="await DDVNApi.quickSave();" title="Copy"><i class="fas fa-copy"></i></button></div><pre class="vn-macro-card-code">await DDVNApi.quickSave();</pre></div>
+            <div class="vn-macro-card"><div class="vn-macro-card-header"><span class="vn-macro-card-title"><i class="fas fa-upload" style="color:var(--vn-amber)"></i> {{localize "DRAMADIRECTOR.vn.macro.quickLoad"}}</span><button class="vn-macro-card-copy" data-macro="DDVNApi.quickLoad();" title="Copy"><i class="fas fa-copy"></i></button></div><pre class="vn-macro-card-code">DDVNApi.quickLoad();</pre></div>
           </div>
         </div>
 

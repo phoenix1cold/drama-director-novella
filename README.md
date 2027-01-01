@@ -1,6 +1,10 @@
-> Локальная сборка 1.1.0-local.1: см. LOCAL_BUILD_RU.md. Описание ниже относится к исходному проекту.
-
 # Drama Director — Novella (Visual Novel)
+
+## Director workflow — 2.1.0
+
+The 2D console now groups controls by task, includes contextual help, and uses one graphite and muted gold palette across buttons, fields, selections, and dialogs. The light Foundry theme has a matching palette. Bulk character import and visibility controls, draft/publish, undo/redo, full scene saves, preset management, and cue playback are included. TinyASR provides optional local Russian, English, and Ukrainian recognition with an explicit model download. Existing 3D implementation is preserved.
+
+See [the workflow guide (Russian)](WORKFLOW_RU.md) and [validation notes](QA_WORKFLOW_RU.md).
 
 ## Local 3D scene extension
 

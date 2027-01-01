@@ -1,0 +1,61 @@
+/* Workflow UI only. No selectors target the 3D renderer or its controls. */
+#dd-vn-panel .vn-director-status { padding:10px 14px; border-bottom:1px solid var(--vn-border,#41414c); background:var(--vn-bg2,#202027); display:flex; flex-direction:column; gap:8px; }
+#dd-vn-panel .vn-director-status p { margin:0; font-size:12px; line-height:1.5; }
+#dd-vn-panel .vn-director-actions { display:flex; flex-wrap:wrap; gap:6px; }
+#dd-vn-panel .vn-director-actions button { width:auto; min-height:34px; padding:5px 10px; font-size:12px; }
+#dd-vn-panel [data-director-action][aria-pressed="true"] { border-color:var(--vn-amber,#e6bd81); box-shadow:inset 0 -2px var(--vn-amber,#e6bd81); }
+#dd-vn-panel [data-director-action="publish"] { background:var(--vn-amber,#e6bd81); color:var(--vn-bg,#17171b); font-weight:600; }
+#dd-vn-panel .vn-director-clients { color:var(--vn-text-dim,#b8b8c2); overflow-wrap:anywhere; }
+#dd-vn-panel [data-director-revisions] { width:auto; max-width:100%; margin:7px 6px 0 0; }
+#dd-vn-overlay [data-director-overlay] { max-width:250px; font:11px/1.35 system-ui,sans-serif; color:var(--vn-text,#ddd); }
+#dd-vn-panel .vn-project-tools { display:flex; flex-direction:column; gap:12px; min-width:0; padding:4px 0 12px; }
+#dd-vn-panel .vn-project-tools h3 { margin:0; }
+#dd-vn-panel .vn-project-tools form { display:flex; flex-direction:column; gap:10px; min-width:0; padding:12px; background:var(--vn-bg2,#22222a); border:1px solid var(--vn-border,#41414c); border-radius:7px; }
+#dd-vn-panel .vn-project-tools label { display:flex; flex-direction:column; gap:5px; min-width:0; flex:1 1 150px; font-size:12px; color:var(--vn-text,#ddd); }
+#dd-vn-panel .vn-project-tools :is(input,select,textarea) { width:100%; min-width:0; min-height:36px; margin:0; box-sizing:border-box; }
+#dd-vn-panel .vn-project-tools textarea { min-height:85px; resize:vertical; }
+#dd-vn-panel .vn-project-tools button { width:auto; min-height:34px; padding:5px 10px; margin:0; font-size:12px; white-space:normal; }
+#dd-vn-panel .vn-project-row { display:flex; flex-wrap:wrap; gap:7px; align-items:end; min-width:0; }
+#dd-vn-panel .vn-project-cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr)); gap:10px; }
+#dd-vn-panel .vn-project-card { display:flex; flex-direction:column; gap:8px; padding:12px; border:1px solid var(--vn-border,#41414c); border-radius:7px; min-width:0; }
+#dd-vn-panel .vn-project-card strong { font-size:14px; overflow-wrap:anywhere; }
+#dd-vn-panel .vn-project-card small { color:var(--vn-text-dim,#b8b8c2); overflow-wrap:anywhere; }
+#dd-vn-panel .vn-project-card img { width:100%; height:100px; object-fit:cover; border-radius:4px; }
+#dd-vn-panel .vn-project-tools ol { display:flex; flex-direction:column; gap:5px; padding-left:25px; margin:0; }
+#dd-vn-panel .vn-project-tools ol button { text-align:left; width:100%; }
+#dd-vn-panel .vn-project-tools ol [aria-pressed="true"] { border-color:var(--vn-amber,#e6bd81); }
+#dd-vn-panel .vn-project-tools > details { border:1px solid var(--vn-border,#41414c); border-radius:6px; padding:10px; }
+#dd-vn-panel .vn-project-tools > details > summary { font-weight:600; cursor:pointer; margin-bottom:8px; }
+.vn-director-dialog { z-index:10100; width:min(800px,calc(100vw - 24px)); max-height:calc(100vh - 30px); padding:0; border:1px solid #54545f; border-radius:10px; background:#1c1c23; color:#e8e8ef; font:14px/1.5 system-ui,sans-serif; box-shadow:0 15px 65px #0008; }
+.vn-director-dialog::backdrop { background:#0009; }
+.vn-import-shell { display:flex; flex-direction:column; gap:14px; padding:20px; max-height:calc(100vh - 34px); overflow:auto; }
+.vn-import-shell :is(header,footer,nav,.vn-import-tools,.vn-import-options) { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+.vn-import-shell header { justify-content:space-between; }
+.vn-import-shell h2 { font-size:19px; margin:0; border:0; }
+.vn-import-shell p { margin:0; }
+.vn-import-shell :is(button,input,select,textarea) { color:inherit; background:#292932; border:1px solid #575763; border-radius:5px; font:inherit; box-sizing:border-box; }
+.vn-import-shell button { width:auto; min-height:36px; padding:5px 12px; margin:0; cursor:pointer; }
+.vn-import-shell button:disabled { opacity:.5; cursor:default; }
+.vn-import-shell button[aria-pressed="true"] { border-color:#e6bd81; box-shadow:inset 0 -2px #e6bd81; }
+.vn-import-shell [data-import] { background:#e6bd81; color:#1c1c23; font-weight:600; }
+.vn-import-shell input[type=search] { flex:1 1 220px; min-width:0; padding:7px; }
+.vn-import-shell label { display:flex; gap:6px; align-items:center; }
+.vn-import-shell input[type=checkbox] { appearance:auto; width:19px; height:19px; flex:0 0 19px; }
+.vn-import-shell textarea { display:block; width:100%; padding:8px; }
+.vn-import-shell section { display:flex; flex-direction:column; gap:8px; }
+.vn-import-shell [hidden] { display:none !important; }
+.vn-import-shell .vn-import-candidates { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr)); gap:7px; max-height:330px; overflow:auto; }
+.vn-import-candidate { padding:8px; border:1px solid #41414c; border-radius:6px; min-width:0; }
+.vn-import-candidate img { width:38px; height:44px; object-fit:cover; border-radius:4px; }
+.vn-import-candidate span { flex:1; overflow-wrap:anywhere; }
+.vn-import-candidate small { color:#e6bd81; font-size:10px; }
+.vn-import-shell footer { justify-content:flex-end; padding-top:8px; border-top:1px solid #41414c; }
+.theme-light .vn-director-dialog { background:#f4f2ee; color:#27252b; }
+.theme-light .vn-import-shell :is(button,input,select,textarea) { background:#ebe7e0; color:#27252b; border-color:#a8a1a0; }
+#dd-vn-overlay .vn-text { font-size:calc(24px * var(--vn-reader-scale,1)); }
+#dd-vn-overlay :is(.vn-sub-text,.vn-subtitle-entry) { font-size:calc(16px * var(--vn-reader-scale,1)); }
+#dd-vn-overlay.vn-reader-reduced :is(.vn-char,.vn-layer,.vn-interactive-img,.vn-dialogue-box) { animation-duration:.001ms !important; transition-duration:.001ms !important; }
+#vn-audience-choices { position:absolute; bottom:26%; left:50%; transform:translateX(-50%); display:flex; flex-wrap:wrap; justify-content:center; gap:10px; max-width:80%; z-index:10050; pointer-events:auto; }
+#vn-audience-choices button { width:auto; padding:12px 20px; min-height:44px; color:#f4f4f7; background:#262632; border:1px solid #d9bb80; border-radius:7px; }
+#vn-reader-settings label { display:flex; flex-direction:column; gap:6px; }
+@media(max-width:700px) { #dd-vn-panel .vn-director-status {padding:8px;} #dd-vn-panel .vn-director-actions button {flex:1 1 130px;} .vn-import-shell {padding:12px;} }

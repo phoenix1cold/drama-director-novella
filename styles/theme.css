@@ -1,0 +1,230 @@
+/* Director console palette. Keep the 3D editor and stage styles independent. */
+:is(#dd-vn-panel, .vn-director-dialog, .vn-bg-edit-form, .vn-stt-popup) {
+  --vn-ui-bg: #181b22;
+  --vn-ui-surface: #20242d;
+  --vn-ui-raised: #2a303b;
+  --vn-ui-hover: #343c49;
+  --vn-ui-input: #151920;
+  --vn-ui-border: #394251;
+  --vn-ui-border-strong: #586477;
+  --vn-ui-text: #e7eaf0;
+  --vn-ui-muted: #adb7c7;
+  --vn-ui-faint: #929eaf;
+  --vn-ui-accent: #d2b27b;
+  --vn-ui-on-accent: #201c15;
+  --vn-ui-accent-hover: #e0c395;
+  --vn-ui-accent-soft: #353129;
+  --vn-ui-accent-border: #887450;
+  --vn-ui-success: #92c3a7;
+  --vn-ui-danger: #e4acac;
+  --vn-ui-danger-soft: #39282f;
+  --vn-ui-shadow: 0 12px 32px #0005;
+}
+
+:is(.theme-light #dd-vn-panel, #dd-vn-panel.theme-light,
+    .theme-light .vn-director-dialog, .theme-light .vn-bg-edit-form, .theme-light .vn-stt-popup) {
+  --vn-ui-bg: #eceef2;
+  --vn-ui-surface: #f8f9fb;
+  --vn-ui-raised: #e2e6ed;
+  --vn-ui-hover: #d5dce6;
+  --vn-ui-input: #ffffff;
+  --vn-ui-border: #c0c8d3;
+  --vn-ui-border-strong: #8591a2;
+  --vn-ui-text: #242c39;
+  --vn-ui-muted: #4e5b70;
+  --vn-ui-faint: #59677b;
+  --vn-ui-accent: #79581f;
+  --vn-ui-on-accent: #ffffff;
+  --vn-ui-accent-hover: #674916;
+  --vn-ui-accent-soft: #eee6d7;
+  --vn-ui-accent-border: #a98b58;
+  --vn-ui-success: #356749;
+  --vn-ui-danger: #934040;
+  --vn-ui-danger-soft: #f4e3e3;
+  --vn-ui-shadow: 0 12px 32px #26334a20;
+}
+
+/* Adapt the legacy component tokens only within the 2D console. */
+#dd-vn-panel :is(.vn-sidebar, .vn-director-status, .vn-tab-content:not([data-vtab-content="3d"])),
+:is(.vn-director-dialog, .vn-bg-edit-form, .vn-stt-popup) {
+  --vn-bg: var(--vn-ui-bg);
+  --vn-bg2: var(--vn-ui-surface);
+  --vn-bg3: var(--vn-ui-raised);
+  --vn-border: var(--vn-ui-border);
+  --vn-border2: var(--vn-ui-border);
+  --vn-text: var(--vn-ui-text);
+  --vn-text-dim: var(--vn-ui-muted);
+  --vn-text-faint: var(--vn-ui-faint);
+  --vn-amber: var(--vn-ui-accent);
+  --vn-amber-dim: var(--vn-ui-accent-soft);
+  --vn-amber-glow: var(--vn-ui-accent-border);
+  --vn-green: var(--vn-ui-success);
+  --vn-red: var(--vn-ui-danger);
+  --vn-blue: var(--vn-ui-muted);
+  color-scheme: dark;
+  color: var(--vn-ui-text);
+}
+
+:is(.theme-light #dd-vn-panel, #dd-vn-panel.theme-light)
+  :is(.vn-sidebar, .vn-director-status, .vn-tab-content:not([data-vtab-content="3d"])),
+.theme-light :is(.vn-director-dialog, .vn-bg-edit-form, .vn-stt-popup) { color-scheme: light; }
+
+#dd-vn-panel :is(.vn-sidebar, .vn-tab-content:not([data-vtab-content="3d"])) { background:var(--vn-ui-bg); }
+#dd-vn-panel :is(.vn-director-status, .vn-ui-category, .vn-project-card, .vn-project-tools form) {
+  background:var(--vn-ui-surface);
+  border-color:var(--vn-ui-border);
+}
+#dd-vn-panel :is(.vn-chars-list-panel, .vn-chars-toolbar) { background:var(--vn-ui-bg); border-color:var(--vn-ui-border); }
+#dd-vn-panel .vn-char-inspector { background:var(--vn-ui-bg); }
+#dd-vn-panel .vn-ui-category { border-radius:8px; }
+#dd-vn-panel .vn-ui-category[open] > summary { border-bottom-color:var(--vn-ui-border); }
+#dd-vn-panel .vn-ui-category > summary:hover { background:var(--vn-ui-raised); border-radius:8px 8px 0 0; }
+#dd-vn-panel .vn-ui-category-body > .dd-section { background:transparent; }
+
+/* Every console control owns its surface instead of inheriting a host reset. */
+#dd-vn-panel :is(.vn-sidebar, .vn-director-status, .vn-tab-content:not([data-vtab-content="3d"])) button,
+:is(.vn-director-dialog, .vn-bg-edit-form, .vn-stt-popup) button {
+  background:var(--vn-ui-raised);
+  color:var(--vn-ui-text);
+  border:1px solid var(--vn-ui-border);
+  border-radius:6px;
+  box-shadow:none;
+  text-shadow:none;
+  font-family:inherit;
+  transition:background .12s, border-color .12s, color .12s;
+}
+#dd-vn-panel :is(.vn-sidebar, .vn-director-status, .vn-tab-content:not([data-vtab-content="3d"])) button:not(:disabled):hover,
+:is(.vn-director-dialog, .vn-bg-edit-form, .vn-stt-popup) button:not(:disabled):hover {
+  background:var(--vn-ui-hover);
+  border-color:var(--vn-ui-border-strong);
+  color:var(--vn-ui-text);
+  box-shadow:none;
+}
+
+#dd-vn-panel :is(.vn-sidebar, .vn-tab-content:not([data-vtab-content="3d"])) .vn-btn-secondary {
+  background:var(--vn-ui-raised) !important;
+  color:var(--vn-ui-text) !important;
+  border:1px solid var(--vn-ui-border) !important;
+}
+#dd-vn-panel :is(.vn-sidebar, .vn-tab-content:not([data-vtab-content="3d"])) .vn-btn-secondary:hover {
+  background:var(--vn-ui-hover) !important;
+  color:var(--vn-ui-text) !important;
+  border-color:var(--vn-ui-border-strong) !important;
+}
+#dd-vn-panel :is(.vn-sidebar, .vn-tab-content:not([data-vtab-content="3d"])) .vn-btn-primary,
+#dd-vn-panel .vn-director-status [data-director-action="publish"],
+:is(.vn-director-dialog [data-import], .vn-bg-edit-form .vn-btn-primary) {
+  background:var(--vn-ui-accent) !important;
+  color:var(--vn-ui-on-accent) !important;
+  border:1px solid var(--vn-ui-accent) !important;
+  font-weight:600;
+  box-shadow:none !important;
+  opacity:1;
+}
+#dd-vn-panel :is(.vn-sidebar, .vn-tab-content:not([data-vtab-content="3d"])) .vn-btn-primary:not(:disabled):hover,
+#dd-vn-panel .vn-director-status [data-director-action="publish"]:not(:disabled):hover,
+:is(.vn-director-dialog [data-import], .vn-bg-edit-form .vn-btn-primary):not(:disabled):hover {
+  background:var(--vn-ui-accent-hover) !important;
+  border-color:var(--vn-ui-accent-hover) !important;
+}
+#dd-vn-panel .vn-tab-content:not([data-vtab-content="3d"]) .vn-btn-add {
+  background:var(--vn-ui-accent-soft);
+  border-color:var(--vn-ui-accent-border);
+  color:var(--vn-ui-accent);
+}
+#dd-vn-panel .vn-director-status button[aria-pressed="true"],
+#dd-vn-panel .vn-project-tools button[aria-pressed="true"],
+.vn-director-dialog button[aria-pressed="true"] {
+  background:var(--vn-ui-accent-soft);
+  border-color:var(--vn-ui-accent-border);
+  color:var(--vn-ui-accent);
+  box-shadow:none;
+}
+#dd-vn-panel .vn-sidebar button.vn-nav-btn { background:transparent; border:0; border-left:3px solid transparent; border-radius:0; color:var(--vn-ui-muted); }
+#dd-vn-panel .vn-sidebar button.vn-nav-btn:hover { background:var(--vn-ui-surface); color:var(--vn-ui-text); border-left-color:transparent; }
+#dd-vn-panel .vn-sidebar button.vn-nav-btn.active { background:var(--vn-ui-accent-soft); border-left-color:var(--vn-ui-accent); color:var(--vn-ui-accent); }
+#dd-vn-panel .vn-sidebar .vn-status-on { background:var(--vn-ui-success); box-shadow:none; }
+#dd-vn-panel .vn-sidebar button.vn-sidebar-stop,
+#dd-vn-panel .vn-tab-content:not([data-vtab-content="3d"]) :is(.vn-btn-danger, .dd-btn-danger-sm, .vn-card-btn-del),
+:is(.vn-director-dialog, .vn-bg-edit-form) [data-delete] { background:var(--vn-ui-danger-soft); color:var(--vn-ui-danger); }
+
+#dd-vn-panel :is(.vn-director-status, .vn-tab-content:not([data-vtab-content="3d"]))
+  :is(input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea),
+:is(.vn-director-dialog, .vn-bg-edit-form, .vn-stt-popup) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea) {
+  background:var(--vn-ui-input);
+  color:var(--vn-ui-text);
+  border:1px solid var(--vn-ui-border);
+  border-radius:5px;
+  padding:6px 8px;
+  box-shadow:none;
+  font-family:inherit;
+}
+#dd-vn-panel .vn-tab-content:not([data-vtab-content="3d"]) :is(input, textarea)::placeholder,
+.vn-director-dialog :is(input, textarea)::placeholder { color:var(--vn-ui-faint); opacity:1; }
+#dd-vn-panel :is(.vn-director-status, .vn-tab-content:not([data-vtab-content="3d"])) :is(input, select, textarea, button, summary):focus-visible,
+:is(.vn-director-dialog, .vn-bg-edit-form, .vn-stt-popup) :is(input, select, textarea, button):focus-visible {
+  outline:2px solid var(--vn-ui-accent);
+  outline-offset:2px;
+  border-color:var(--vn-ui-accent-border);
+  box-shadow:none;
+}
+#dd-vn-panel .vn-tab-content:not([data-vtab-content="3d"]) :is(input[type=checkbox], input[type=radio], input[type=range]),
+.vn-director-dialog :is(input[type=checkbox], input[type=radio]) { accent-color:var(--vn-ui-accent); }
+#dd-vn-panel .vn-tab-content:not([data-vtab-content="3d"]) :is(.vn-insp-name, .vn-insp-title) {
+  color:var(--vn-ui-text) !important;
+  background:var(--vn-ui-input) !important;
+  border:1px solid var(--vn-ui-border) !important;
+  padding:6px 8px !important;
+}
+#dd-vn-panel .vn-tab-content:not([data-vtab-content="3d"]) .vn-insp-name:focus,
+#dd-vn-panel .vn-tab-content:not([data-vtab-content="3d"]) .vn-insp-title:focus { border-color:var(--vn-ui-accent-border) !important; }
+#dd-vn-panel .vn-tab-content:not([data-vtab-content="3d"]) :is(.vn-insp-lbl, .dd-hint, .vn-insp-flag) { color:var(--vn-ui-muted); }
+
+#dd-vn-panel .vn-char-card { background:transparent; border-bottom-color:var(--vn-ui-border); }
+#dd-vn-panel .vn-char-card:hover { background:var(--vn-ui-surface); }
+#dd-vn-panel .vn-char-card.vn-char-card-active { border-left-color:var(--vn-ui-accent-border) !important; }
+#dd-vn-panel .vn-char-card.vn-card-selected,
+#dd-vn-panel .vn-char-card.vn-char-card-selected { background:var(--vn-ui-accent-soft); border-left-color:var(--vn-ui-accent) !important; }
+#dd-vn-panel .vn-char-card-active .vn-char-card-thumb { box-shadow:0 0 0 1px var(--vn-ui-accent-border); }
+#dd-vn-panel .vn-char-card .vn-char-side-dot { color:var(--vn-ui-muted); }
+#dd-vn-panel .vn-char-card .vn-char-card-name { color:var(--vn-ui-text); }
+#dd-vn-panel .vn-char-card .vn-card-btn { background:var(--vn-ui-raised); color:var(--vn-ui-muted); border-color:var(--vn-ui-border); }
+#dd-vn-panel .vn-char-card button.vn-card-btn-on { background:var(--vn-ui-accent-soft); color:var(--vn-ui-accent); border-color:var(--vn-ui-accent-border); }
+#dd-vn-panel .vn-char-card .vn-char-select-wrap { background:transparent; border-color:transparent; }
+#dd-vn-panel .vn-char-card-selected { outline-width:1px; }
+#dd-vn-panel .vn-tab-content:not([data-vtab-content="3d"]) :is(.vn-tag-chip, .vn-tag-filter-chip.active, .vn-help-tab.active) {
+  background:var(--vn-ui-accent-soft);
+  border-color:var(--vn-ui-accent-border);
+  color:var(--vn-ui-accent);
+}
+#dd-vn-panel .vn-tab-content:not([data-vtab-content="3d"]) .vn-tag-chip-del { background:transparent; border:0; color:inherit; }
+#dd-vn-panel .vn-tab-content:not([data-vtab-content="3d"]) :is(.vn-bg-group-name, .vn-bg-tile-name) { color:var(--vn-ui-text); }
+#dd-vn-panel .vn-tab-content:not([data-vtab-content="3d"]) .vn-bg-group-count { color:var(--vn-ui-muted); }
+#dd-vn-panel .vn-tab-content:not([data-vtab-content="3d"]) .vn-layer-row { background:var(--vn-ui-surface); border-color:var(--vn-ui-border); }
+#dd-vn-panel .vn-tab-content:not([data-vtab-content="3d"]) .vn-layer-type-badge { background:var(--vn-ui-accent-soft); color:var(--vn-ui-accent); border-color:var(--vn-ui-accent-border); }
+
+#dd-vn-panel .vn-tab-content:not([data-vtab-content="3d"]) .vn-ui-help-toggle { background:transparent; color:var(--vn-ui-muted); border-color:var(--vn-ui-border); border-radius:50%; }
+#dd-vn-panel .vn-ui-tooltip { background:var(--vn-ui-raised); color:var(--vn-ui-text); border-color:var(--vn-ui-border-strong); box-shadow:var(--vn-ui-shadow); border-radius:7px; }
+:is(.vn-director-dialog, .vn-bg-edit-form, .vn-stt-popup) { background:var(--vn-ui-surface); color:var(--vn-ui-text); border-color:var(--vn-ui-border); box-shadow:var(--vn-ui-shadow); }
+.vn-director-dialog :is(.vn-import-candidate, footer) { border-color:var(--vn-ui-border); }
+.vn-director-dialog .vn-import-candidate:has(input:checked) { background:var(--vn-ui-accent-soft); border-color:var(--vn-ui-accent-border); }
+.vn-director-dialog .vn-import-candidate small { color:var(--vn-ui-accent); }
+
+/* Keep disabled controls recognizable without native gray/white fills. */
+#dd-vn-panel :is(.vn-sidebar, .vn-director-status, .vn-tab-content:not([data-vtab-content="3d"])) button:disabled,
+.vn-director-dialog button:disabled {
+  background:var(--vn-ui-surface) !important;
+  color:var(--vn-ui-faint) !important;
+  border:1px solid var(--vn-ui-border) !important;
+  box-shadow:none !important;
+  opacity:1;
+  cursor:default;
+  transition:none;
+}
+
+/* Leave room for names between the selection and action controls. */
+@media(min-width:901px) {
+  @container(min-width:901px) {
+    #dd-vn-panel .vn-chars-list-panel { width:272px; }
+  }
+}

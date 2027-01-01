@@ -1,3 +1,5 @@
 node_modules/
 test-results/
 playwright-report/
+.tinyasr-upstream/
+.tinyasr-web-index.html

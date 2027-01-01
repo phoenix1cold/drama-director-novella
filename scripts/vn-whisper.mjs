@@ -1,4 +1,6 @@
 import { SpeechSegments } from './vn-audio.mjs';
+import { TinyASR, TinySpeech } from './vn-tinyasr.mjs';
+export { TinyASR, TinySpeech };
 
 const MODEL_KEY = 'dd-vn-whisper-tiny-ready';
 const PROVIDER_KEY = 'dd-vn-stt-provider';
@@ -84,28 +86,46 @@ export class LocalSpeech {
   }
 }
 
-export function mountSTTSettings(host, restart) {
+export function resolveSpeechProvider(language) {
+  const choice = Whisper.provider;
+  if (['off', 'browser', 'whisper'].includes(choice)) return choice;
+  if (choice === 'tinyasr' && TinyASR.supports(language)) return 'tinyasr';
+  if (choice === 'auto' && TinyASR.supports(language) && TinyASR.downloaded) return 'tinyasr';
+  return Whisper.downloaded ? 'whisper' : 'browser';
+}
+
+export function mountSTTSettings(host, restart, getLanguage = () => globalThis.game?.i18n?.lang || 'ru-RU') {
   if (!host) return;
   host.replaceChildren();
   const select = document.createElement('select'); select.setAttribute('aria-label', 'STT');
-  for (const [v, t] of [['auto', 'Авто: Whisper, если скачан'], ['whisper', 'Whisper — локально'], ['browser', 'Браузер / Google STT'], ['off', 'Без распознавания']]) select.add(new Option(t, v));
+  for (const [v, t] of [['auto', 'Авто: TinyASR / Whisper, если скачан'], ['tinyasr', 'TinyASR — локально (RU / EN / UK)'], ['whisper', 'Whisper — локально'], ['browser', 'Браузер / Google STT'], ['off', 'Без распознавания']]) select.add(new Option(t, v));
   select.value = Whisper.provider;
   select.onchange = () => { Whisper.provider = select.value; restart(); };
   const download = document.createElement('button'); download.type = 'button'; download.textContent = 'Скачать Whisper tiny';
+  const tinyDownload = document.createElement('button'); tinyDownload.type = 'button'; tinyDownload.textContent = 'Скачать TinyASR (~34 МБ)';
+  tinyDownload.onclick = async () => {
+    try { await TinyASR.download(); Whisper.provider = 'tinyasr'; select.value = 'tinyasr'; restart(); }
+    catch (error) { if (!/отменена/i.test(error.message)) globalThis.ui?.notifications?.error(`TinyASR: ${error.message}`); }
+  };
   download.onclick = async () => {
     try { await Whisper.download(); Whisper.provider = 'whisper'; select.value = 'whisper'; restart(); }
     catch (error) { ui.notifications?.error(`Whisper: ${error.message}`); }
   };
   const cancel = document.createElement('button'); cancel.type = 'button'; cancel.textContent = 'Отменить загрузку';
-  cancel.onclick = () => Whisper.cancel();
+  cancel.onclick = () => { if (Whisper.loading) Whisper.cancel(); if (TinyASR.loading) TinyASR.cancel(); };
   const status = document.createElement('p'); status.setAttribute('role', 'status');
+  const tinyStatus = document.createElement('p'); tinyStatus.setAttribute('role', 'status');
+  const currentProvider = document.createElement('p'); currentProvider.setAttribute('role', 'status');
   const hint = document.createElement('p');
-  hint.textContent = 'Первое скачивание требует доступа к Hugging Face (десятки мегабайт). Затем речь обрабатывается на этом устройстве. Модель хранится в кэше браузера; при его очистке скачайте снова. Нужен HTTPS или localhost.';
-  host.append(select, download, cancel, status, hint);
+  hint.textContent = 'TinyASR: русский, английский, украинский (~34 МБ с GitHub); для других языков — Whisper tiny (Hugging Face). Скачивание начинается только по кнопке. Затем речь обрабатывается на этом устройстве. Модели хранятся в кэше браузера; при его очистке скачайте снова. Нужен HTTPS или localhost.';
+  host.append(select, tinyDownload, download, cancel, currentProvider, tinyStatus, status, hint);
   const update = () => {
-    if (!host.isConnected) { globalThis.removeEventListener('vn-whisper-status', update); return; }
+    if (!host.isConnected) { globalThis.removeEventListener('vn-whisper-status', update); globalThis.removeEventListener('vn-tinyasr-status', update); return; }
+    const active = resolveSpeechProvider(getLanguage());
+    currentProvider.textContent = 'Выбранный движок: ' + ({tinyasr:'TinyASR',whisper:'Whisper',browser:'Браузер / Google STT',off:'Выключено'}[active] || active) + (Whisper.provider === 'tinyasr' && !TinyASR.supports(getLanguage()) ? ' · Для этого языка используется запасной движок.' : '');
     status.textContent = Whisper.status || (Whisper.downloaded ? 'Модель ранее скачана' : 'Whisper ещё не скачан');
-    download.disabled = !!Whisper.loading; cancel.hidden = !Whisper.loading;
+    tinyStatus.textContent = TinyASR.status || (TinyASR.downloaded ? 'TinyASR ранее скачан' : 'TinyASR ещё не скачан');
+    download.disabled = tinyDownload.disabled = !!Whisper.loading || !!TinyASR.loading; cancel.hidden = !Whisper.loading && !TinyASR.loading;
   };
-  globalThis.addEventListener('vn-whisper-status', update); update();
+  globalThis.addEventListener('vn-whisper-status', update); globalThis.addEventListener('vn-tinyasr-status', update); update();
 }
